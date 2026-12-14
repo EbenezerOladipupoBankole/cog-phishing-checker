@@ -208,6 +208,49 @@ class TestGroundingContractCheck(unittest.TestCase):
         self.assertTrue(any(p["check"] == "citation" for p in problems))
 
 
+class TestPhishingRules(unittest.TestCase):
+    """Task-specific rules in task_logic.py."""
+
+    def _bundle(self, sender, body="Please confirm your password at the link."):
+        return {"email": {"from": sender, "body": body}}
+
+    def test_sender_without_an_email_address_is_warned_not_refused(self):
+        problems = task_logic.check_input(self._bundle("PayPal"))
+        self.assertTrue(any("full email address" in p["detail"] for p in problems))
+        self.assertEqual(cog_core.validate_input(self._bundle("PayPal Support"))[0]["severity"], "warning")
+
+    def test_sender_with_an_email_address_is_accepted(self):
+        for sender in ("PayPal <service@paypal.com>", "service@paypal.com"):
+            self.assertEqual(task_logic.check_input(self._bundle(sender)), [], sender)
+
+    def test_single_word_quote_is_too_short(self):
+        for q in ("urgent", "password", "act now"):
+            self.assertTrue(task_logic.quote_too_short(q), q)
+
+    def test_phrases_and_addresses_are_long_enough(self):
+        for q in ("enter your password and card number",
+                  "paypa1-security.com", "notify@dhl-parcel-delivery.info",
+                  "http://dhl-fee-payment.xyz/pay"):
+            self.assertFalse(task_logic.quote_too_short(q), q)
+
+    def test_short_quote_fails_the_output_check(self):
+        bundle = sample_bundle()
+        parsed = {"abstained": False, "risk_level": "high", "advice": "Delete it.",
+                  "entries": [{"category": "urgency", "explanation": "Rushes you.",
+                               "part_ids": ["subject"], "evidence_quote": "Urgent"}]}
+        problems = task_logic.check_output(parsed, bundle)
+        self.assertTrue(any("too short" in p["detail"] for p in problems))
+
+    def test_safe_examples_are_valid_input(self):
+        for name in ("test-safe.json", "test-safe-login.json"):
+            bundle = json.loads((ROOT / "examples" / name).read_text())
+            self.assertEqual(cog_core.validate_input(bundle), [], name)
+
+    def test_prompt_separates_advice_from_requests(self):
+        system = (ROOT / "context" / "system.md").read_text()
+        self.assertIn("Advice is not a request", system)
+
+
 class TestSalvageAndIdentity(unittest.TestCase):
     def test_extract_json_plain_and_fenced(self):
         obj = {"abstained": False, "entries": []}

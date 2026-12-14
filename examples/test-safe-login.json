@@ -1,0 +1,7 @@
+{
+  "email": {
+    "from": "Northwind Pay <no-reply@northwindpay.com>",
+    "subject": "New login to your Northwind Pay account",
+    "body": "Hi Ada,\n\nWe noticed a new login to your Northwind Pay account on 3 November at 9:15 PM.\n\nIf this was you, there's nothing for you to do. If you did not log in, please open the Northwind Pay app and change your password from the Settings menu.\n\nRemember to stay safe:\nNever share your password or personal details with anyone.\nUpdate your email and Northwind Pay passwords often, and keep two-factor authentication turned on.\n\nWe're always here to help. If you need anything, please contact us by replying to this email or through our in-app chat.\n\nBest regards,\nThe Northwind Pay Team"
+  }
+}

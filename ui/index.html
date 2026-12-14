@@ -88,7 +88,7 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 .
 
   <div class="grid">
     <section class="card" aria-label="Email to check">
-      <label for="from">From <span class="hint">(as shown, e.g. PayPal &lt;service@paypal.com&gt;)</span></label>
+      <label for="from">From <span class="hint">(include the email address, e.g. PayPal &lt;service@paypal.com&gt;)</span></label>
       <input id="from" autocomplete="off">
       <label for="subject">Subject</label>
       <input id="subject" autocomplete="off">
@@ -161,7 +161,7 @@ function highlight(text, quotes) {
   let html = esc(text);
   [...new Set(quotes)].sort((a, b) => b.length - a.length).forEach(q => {
     const eq = esc(q);
-    if (eq && html.includes(eq)) html = html.split(eq).join(`<mark>${eq}</mark>`);
+    if (eq && q.trim().length >= 8 && html.includes(eq)) html = html.split(eq).join(`<mark>${eq}</mark>`);
   });
   return html;
 }
@@ -171,6 +171,12 @@ function render(result, sent) {
   if (!result || result.error && !result.payload) {
     const msg = result?.detail || result?.error?.message || result?.error || "Something went wrong.";
     box.innerHTML = `<p class="error">${esc(typeof msg === "string" ? msg : JSON.stringify(msg))}</p>`;
+    return;
+  }
+  const errs = (result.problems || []).filter(x => (x.severity || "error") === "error");
+  if (result.ok === false || errs.length) {
+    box.innerHTML = `<div class="verdict v-unsure"><h2>Can’t assess</h2><p>Inbox Guard’s own checks found a problem with this answer, so no verdict is shown. Try again, or judge the email yourself.</p></div>` +
+      (errs.length ? `<div class="problems"><strong>Why:</strong><ul>` + errs.map(x => `<li>${esc(x.detail || x.check || x)}</li>`).join("") + `</ul></div>` : "");
     return;
   }
   const p = result.payload || {};
@@ -188,7 +194,7 @@ function render(result, sent) {
   html += `<div class="email-view"><h3>The email, with the evidence highlighted</h3>` +
     parts(sent.email).map(([id, name, text]) => `<div class="part"><b>${name}:</b> ${highlight(text, quotesByPart[id] || [])}</div>`).join("") + `</div>`;
   if ((result.problems || []).length) {
-    html += `<div class="problems"><strong>Inbox Guard’s own checks found issues with this answer, so treat it with care:</strong><ul>` +
+    html += `<div class="problems"><strong>Inbox Guard’s own checks noted:</strong><ul>` +
       result.problems.map(x => `<li>${esc(x.detail || x)}</li>`).join("") + `</ul></div>`;
   }
   const secs = result.timing?.latency_s;

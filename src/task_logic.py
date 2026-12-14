@@ -4,7 +4,27 @@ Phishing Checker: one email goes in (split into parts), and each warning sign
 comes out with a verbatim quote from the part it came from.
 """
 
+import re
+
 STRONG = {"sensitive_request", "suspicious_link"}
+
+# A sender we can actually check: name@domain.tld somewhere in `from`.
+EMAIL_ADDRESS = re.compile(r"[^\s<>@]+@[^\s<>@]+\.[A-Za-z]{2,}")
+# A one-token quote proves something only when it IS the evidence: an email
+# address, a domain or a link (e.g. "paypa1-security.com").
+ADDRESS_LIKE = re.compile(r"[@/]|\w\.[A-Za-z]{2,}")
+MIN_QUOTE_CHARS = 8
+
+
+def quote_too_short(quote):
+    """True if a quote is too thin to prove anything, e.g. a single word like
+    'urgent' (which can appear in any honest email)."""
+    q = " ".join(str(quote or "").split())
+    if not q:
+        return False            # a missing quote is reported elsewhere
+    if len(q.split()) == 1:
+        return not ADDRESS_LIKE.search(q)
+    return len(q) < MIN_QUOTE_CHARS     # e.g. 'act now' is still too thin
 
 
 def email_parts(bundle):
@@ -33,8 +53,14 @@ def check_input(bundle):
     email = (bundle or {}).get("email") or {}
     if not str(email.get("body", "")).strip():
         problems.append(cog_core.problem("input", "email.body is blank"))
-    if not str(email.get("from", "")).strip():
+    sender = str(email.get("from", "")).strip()
+    if not sender:
         problems.append(cog_core.problem("input", "email.from is blank"))
+    elif not EMAIL_ADDRESS.search(sender):
+        problems.append(cog_core.problem(
+            "input", "email.from must include the sender's full email address "
+                     "(e.g. 'PayPal <service@paypal.com>'), not just a name, "
+                     "so the sender can be checked", severity="warning"))
     return problems
 
 
@@ -74,6 +100,11 @@ def check_output(parsed, bundle):
     sources = email_parts(bundle)
     for e in entries:
         if isinstance(e, dict):
+            if quote_too_short(e.get("evidence_quote")):
+                problems.append(cog_core.problem(
+                    "grounding", f"{e.get('category')}: evidence_quote "
+                                 f"{e.get('evidence_quote')!r} is too short to "
+                                 f"prove anything; quote the whole phrase"))
             problems.extend(cog_core.verbatim_quote_check(
                 e, sources, quote_field="evidence_quote", ids_field="part_ids",
                 label=e.get("category")))

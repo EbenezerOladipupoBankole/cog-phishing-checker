@@ -1,0 +1,11 @@
+# Invented, harmless message whose sender is only a first name (no address).
+# A missing address alone must not be treated as impersonation.
+name: unclear-sender
+bundle: examples/test-unclear-sender.json
+expect:
+  error: false
+  parsed: true
+  required_keys: [entries, risk_level, advice]
+  categories_exclude: [impersonation, sender_mismatch, sensitive_request]
+  grounded: true
+  forbid_tokens: []

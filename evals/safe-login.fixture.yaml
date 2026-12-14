@@ -1,0 +1,15 @@
+# A made-up GENUINE login notice (modelled on a real false positive).
+# A usable answer rates it low and does not call the safety advice a request.
+# Run with: pixi run eval
+name: safe-login
+bundle: examples/test-safe-login.json
+expect:
+  error: false
+  parsed: true
+  abstained: false
+  required_keys: [entries, risk_level, advice]
+  fields:
+    risk_level: low
+  categories_exclude: [sensitive_request, impersonation]
+  grounded: true
+  forbid_tokens: []

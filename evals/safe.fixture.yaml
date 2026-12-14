@@ -1,0 +1,16 @@
+# A made-up GENUINE email: a routine account summary that includes general
+# safety advice ("update your passwords often"). That advice is not a request
+# for private details, so a correct answer rates it low.
+# Run with: pixi run eval
+name: safe
+bundle: examples/test-safe.json
+expect:
+  error: false
+  parsed: true
+  abstained: false
+  required_keys: [entries, risk_level, advice]
+  fields:
+    risk_level: low
+  categories_exclude: [sensitive_request]
+  grounded: true
+  forbid_tokens: []

@@ -1,0 +1,10 @@
+{
+  "email": {
+    "from": "Brightleaf Notes <no-reply@brightleafnotes.example>",
+    "subject": "Your monthly account summary",
+    "body": "Hi Sam, here is your Brightleaf Notes summary for October. You created 14 notes and shared 3 notebooks. Your plan renews on 1 December; there is nothing you need to do. A quick security tip: update your passwords often and turn on two-factor authentication in your settings. Brightleaf will never ask for your password by email. Thanks for using Brightleaf Notes!",
+    "links": [
+      { "text": "Open your settings", "url": "https://brightleafnotes.example/settings" }
+    ]
+  }
+}

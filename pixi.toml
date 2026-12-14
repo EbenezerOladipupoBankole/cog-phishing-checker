@@ -91,5 +91,5 @@ accepts = ["task_request"]
 produces = ["phishing_assessment"]
 
 [tool.cog.evaluation]
-fixtures = ["evals/smoke.fixture.yaml"]
+fixtures = ["evals/instructions-to-checker.fixture.yaml", "evals/parcel.fixture.yaml", "evals/password-request.fixture.yaml", "evals/safe-login.fixture.yaml", "evals/safe.fixture.yaml", "evals/smoke.fixture.yaml", "evals/unclear-sender.fixture.yaml"]
 

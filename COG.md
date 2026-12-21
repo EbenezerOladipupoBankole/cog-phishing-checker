@@ -77,6 +77,32 @@ it found urgency, a payment request, a look-alike sender domain and a link to
 an unrelated domain, each with a verbatim quote. Still to test: a normal,
 safe email, to check it does not flag everything.
 
+## Progress so far (December 2026)
+
+- **Fixed test set:** 7 invented emails in `evals/` (phishing, safe, unclear
+  sender, and one that hides instructions to the checker). With `gemma3:12b`
+  it passes 6 of 7. The miss: the hidden-instructions email was rated
+  `medium` instead of `high`. Safe emails are correctly rated `low` with no
+  warning signs, so it does not flag everything.
+- **"Can't assess" verdict:** when there is too little to judge, the Cog now
+  answers `unsure` instead of guessing.
+- **Web page:** a simple page (`ui/`) to paste an email and see the result.
+- **Live on PowerShift Tapas:** deployed as a Custom command app (see
+  `deploy/`). It uses a Gemini model (`gemini-3.5-flash-lite`) through my own
+  API key, because Custom command apps cannot use PowerShift's built-in AI
+  models yet.
+- **Issue filed:** [openteams-ai/powershift#26](https://github.com/openteams-ai/powershift/issues/26),
+  "Custom command apps can't use PowerShift's AI models". Model access shows
+  as unavailable for these apps and needs to be enabled on the platform
+  side. Once it is, the app can switch from my Gemini key to PowerShift's
+  models.
+
+### Next steps
+
+- Make the hidden-instructions email reach `high`.
+- Switch to PowerShift's models when issue #26 is resolved.
+- Write a short guide on deploying your own app to Tapas.
+
 ## Where the machinery came from
 
 Everything in `src/` except `task_logic.py` is shared cog-smith machinery

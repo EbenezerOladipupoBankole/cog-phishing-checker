@@ -110,6 +110,14 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 .
 </main>
 
 <script>
+// The page may be served under a prefix (e.g. on Tapas), so API calls are
+// built from the page's own folder instead of the site root.
+const API_BASE = (() => {
+  const p = location.pathname;
+  if (p.endsWith("/")) return p;
+  if (/\.html?$/.test(p)) return p.slice(0, p.lastIndexOf("/") + 1);
+  return p + "/";
+})();
 const $ = id => document.getElementById(id);
 const LABELS = {
   urgency: "Pressure to act fast", sender_mismatch: "Sender doesn’t match",
@@ -216,7 +224,7 @@ async function check() {
     const el = $("elapsed"); if (el) el.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
   }, 1000);
   try {
-    const r = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(sent) });
+    const r = await fetch(API_BASE + "api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(sent) });
     render(await r.json(), sent);
   } catch (e) {
     render({ error: "Couldn’t reach Inbox Guard. Is ui/serve_ui.py still running?" }, sent);
@@ -236,7 +244,7 @@ function example() {
 
 async function health() {
   try {
-    const r = await fetch("/api/health");
+    const r = await fetch(API_BASE + "api/health");
     const ok = r.ok && (await r.json()).ok;
     $("dot").className = "dot " + (ok ? "ok" : "bad");
     $("statusText").textContent = ok ? "Ready" : "The cog isn’t running. Start it with: pixi run serve";

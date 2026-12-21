@@ -15,10 +15,22 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = pathlib.Path(__file__).resolve().parent
+HOST = os.environ.get("INBOX_GUARD_HOST", "127.0.0.1")  # 0.0.0.0 on Tapas
 PORT = int(os.environ.get("INBOX_GUARD_PORT", "8094"))
 COG = os.environ.get("INBOX_GUARD_COG", "http://127.0.0.1:8093")
+# Address prefix the page is served under, kept on requests by the host
+# (e.g. /u/<user>/<app> on Tapas). Empty locally.
+BASE_PATH = os.environ.get("INBOX_GUARD_BASE_PATH", "").rstrip("/")
 MAX_BODY = 200_000
 TIMEOUT = 1900  # a little longer than the cog's own 1800 s model timeout
+
+
+def route(raw):
+    """The request path without the query string and the base path."""
+    path = raw.split("?", 1)[0]
+    if BASE_PATH and (path == BASE_PATH or path.startswith(BASE_PATH + "/")):
+        path = path[len(BASE_PATH):] or "/"
+    return path
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -32,10 +44,11 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
-        if self.path in ("/", "/index.html"):
+        path = route(self.path)
+        if path in ("/", "/index.html"):
             return self._send(200, (HERE / "index.html").read_bytes(),
                               "text/html; charset=utf-8")
-        if self.path == "/api/health":
+        if path == "/api/health":
             try:
                 with urllib.request.urlopen(COG + "/health", timeout=5) as r:
                     return self._send(200, r.read())
@@ -44,7 +57,7 @@ class Handler(BaseHTTPRequestHandler):
         self._send(404, {"error": "not-found"})
 
     def do_POST(self):
-        if self.path != "/api/ask":
+        if route(self.path) != "/api/ask":
             return self._send(404, {"error": "not-found"})
         length = int(self.headers.get("Content-Length") or 0)
         if not 0 < length <= MAX_BODY:
@@ -66,6 +79,6 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    print(f"Inbox Guard page: http://127.0.0.1:{PORT}")
+    print(f"Inbox Guard page: http://{HOST}:{PORT}")
     print(f"  passing checks to the cog at {COG}  (start it with: pixi run serve)")
-    ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
+    ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
